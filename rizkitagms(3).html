@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sambung Kata Indonesia</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        /* --- RESET & BASIC SETUP --- */
+        * { box-sizing: border-box; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #4c1d95 0%, #2563eb 50%, #db2777 100%);
+            background-size: 200% 200%;
+            animation: gradientBG 15s ease infinite;
+            color: white;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* --- LAYOUT UTAMA --- */
+        #app {
+            max-width: 480px;
+            margin: 0 auto;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        /* --- HEADER --- */
+        header {
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0,0,0,0.2);
+            backdrop-filter: blur(5px);
+            z-index: 10;
+        }
+
+        .btn-icon {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.1s;
+        }
+        .btn-icon:active { transform: scale(0.9); }
+
+        .coin-display {
+            background: rgba(0,0,0,0.4);
+            padding: 5px 12px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        .coin-icon { color: #fbbf24; font-size: 1.2rem; }
+
+        /* --- GAME AREA --- */
+        #game-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 20px;
+            position: relative;
+        }
+
+        /* --- KOTAK KATA (GRID) --- */
+        #words-grid {
+            flex: 1;
+            width: 100%;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-content: start;
+            gap: 8px;
+        }
+
+        .word-row {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 4px;
+        }
+
+        .letter-box {
+            width: 36px;
+            height: 36px;
+            background: rgba(0,0,0,0.25);
+            border: 2px solid rgba(255,255,255,0.1);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 1.2rem;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .letter-box.found {
+            background: linear-gradient(to bottom right, #fcd34d, #f59e0b);
+            color: white;
+            border: none;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            transform: scale(1);
+        }
+
+        /* --- PREVIEW KATA --- */
+        #current-word {
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            font-weight: 900;
+            letter-spacing: 2px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+            pointer-events: none;
+        }
+
+        /* --- WHEEL CONTROLLER --- */
+        #wheel-area {
+            position: relative;
+            width: 300px;
+            height: 300px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #wheel-bg {
+            position: absolute;
+            width: 240px;
+            height: 240px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 50%;
+            backdrop-filter: blur(10px);
+            border: 4px solid rgba(255,255,255,0.1);
+        }
+
+        #line-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 300px;
+            height: 300px;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .wheel-letter {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            background: white;
+            color: #4338ca;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: 900;
+            box-shadow: 0 4px 0 #cbd5e1;
+            z-index: 2;
+            transition: transform 0.1s;
+        }
+
+        .wheel-letter.active {
+            background: #f59e0b;
+            color: white;
+            box-shadow: 0 4px 0 #b45309;
+            transform: scale(1.1);
+        }
+
+        /* --- ACTION BUTTONS --- */
+        .action-btn {
+            position: absolute;
+            bottom: 20px;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 0 rgba(0,0,0,0.3);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            transition: active 0.1s;
+            z-index: 5;
+        }
+        .action-btn:active { transform: translateY(4px); box-shadow: none; }
+
+        #btn-shuffle {
+            left: 30px;
+            background: white;
+            color: #4338ca;
+        }
+        #btn-hint {
+            right: 30px;
+            background: #eab308;
+            color: white;
+        }
+
+        /* --- MODALS --- */
+        .modal {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+        .modal.visible { opacity: 1; pointer-events: auto; }
+
+        .modal-content {
+            background: white;
+            color: #1e293b;
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            width: 80%;
+            max-width: 320px;
+            transform: scale(0.8);
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .modal.visible .modal-content { transform: scale(1); }
+
+        .modal h2 { margin-top: 0; color: #4338ca; font-size: 2rem; }
+        .modal-btn {
+            background: #22c55e;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 12px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            width: 100%;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #15803d;
+            margin-top: 20px;
+        }
+        .modal-btn:active { transform: translateY(4px); box-shadow: none; }
+
+        /* Level List Grid */
+        #level-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            max-height: 300px;
+            overflow-y: auto;
+            padding: 10px;
+        }
+        .level-item {
+            aspect-ratio: 1;
+            background: #e2e8f0;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .level-item.unlocked { background: #22c55e; color: white; }
+        .level-item.current { background: #eab308; color: black; border: 2px solid white; }
+        .level-item.locked { background: rgba(0,0,0,0.1); color: #94a3b8; cursor: not-allowed; }
+
+        /* --- TOAST MESSAGE --- */
+        #toast {
+            position: fixed;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: white;
+            color: #333;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-weight: bold;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            z-index: 50;
+            opacity: 0;
+            transition: opacity 0.3s, transform 0.3s;
+            pointer-events: none;
+        }
+        #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+        #toast.hide { transform: translateX(-50%) translateY(-20px); }
+
+        /* --- ANIMATIONS --- */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        .shake { animation: shake 0.3s ease-in-out; }
+
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <!-- Header -->
+    <header>
+        <button class="btn-icon" onclick="openLevelList()">☰</button>
+        <div style="text-align: center;">
+            <div style="font-size: 0.7rem; opacity: 0.8; letter-spacing: 1px;">LEVEL</div>
+            <div id="level-indicator" style="font-size: 1.5rem; font-weight: bold;">1</div>
+        </div>
+        <div class="coin-display">
+            <span class="coin-icon">★</span>
+            <span id="coin-count">100</span>
+        </div>
+    </header>
+
+    <!-- Game Area -->
+    <div id="game-container">
+        <!-- Toast Message -->
+        <div id="toast">Pesan</div>
+
+        <!-- Words Grid -->
+        <div id="words-grid">
+            <!-- Kotak kata akan di-render di sini oleh JS -->
+        </div>
+
+        <!-- Input Preview -->
+        <div id="current-word"></div>
+
+        <!-- Wheel Controller -->
+        <div id="wheel-area">
+            <div id="wheel-bg"></div>
+            <svg id="line-canvas">
+                <!-- Garis akan digambar di sini -->
+            </svg>
+            <div id="letters-container">
+                <!-- Huruf akan di-render di sini -->
+            </div>
+            
+            <button id="btn-shuffle" class="action-btn" onclick="shuffleLetters()">
+                <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l5 5M4 4l5 5"/></svg>
+            </button>
+            <button id="btn-hint" class="action-btn" onclick="useHint()">
+                <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2v1"/><path d="M12 7a5 5 0 1 0-4 4.5V15a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-3.5A5 5 0 1 0 12 7z"/></svg>
+                <span style="font-size: 10px; margin-top: -2px;">50</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Level Complete -->
+<div id="modal-complete" class="modal">
+    <div class="modal-content">
+        <div style="font-size: 4rem; margin-bottom: 10px;">🏆</div>
+        <h2>HEBAT!</h2>
+        <p>Level Selesai</p>
+        <p style="color: #eab308; font-weight: bold;">+20 Koin</p>
+        <button class="modal-btn" onclick="nextLevel()">LANJUT</button>
+    </div>
+</div>
+
+<!-- Modal Level List -->
+<div id="modal-levels" class="modal">
+    <div class="modal-content" style="width: 90%; max-width: 400px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+            <h2 style="font-size: 1.5rem; margin:0;">Pilih Level</h2>
+            <button class="btn-icon" style="background: #ef4444;" onclick="closeLevelList()">✕</button>
+        </div>
+        <div id="level-grid"></div>
+    </div>
+</div>
+
+<script>
+    // --- DATA 100 LEVEL ---
+    const LEVELS = [
+        { letters: "API", words: ["API", "PAI"] },
+        { letters: "UAK", words: ["AKU", "KAU", "UAK"] },
+        { letters: "IBA", words: ["ABI", "IBA", "BIA"] },
+        { letters: "RIA", words: ["AIR", "RIA", "ARI"] },
+        { letters: "BUA", words: ["ABU", "BAU", "BUA"] },
+        { letters: "TOP", words: ["TOP", "POT"] },
+        { letters: "TAS", words: ["TAS", "SAT"] },
+        { letters: "UBI", words: ["IBU", "UBI", "BUI"] },
+        { letters: "EJA", words: ["EJA", "IJA"] },
+        { letters: "MAS", words: ["MAS", "SAM"] },
+        { letters: "HAL", words: ["HAL", "LAH"] },
+        { letters: "GOL", words: ["GOL", "LOG"] },
+        { letters: "DUA", words: ["DUA", "ADU", "UDA"] },
+        { letters: "IGA", words: ["IGA", "GAI"] },
+        { letters: "KUE", words: ["KUE"] },
+        { letters: "REL", words: ["REL", "LER"] },
+        { letters: "JET", words: ["JET"] },
+        { letters: "POS", words: ["POS", "SOP"] },
+        { letters: "HAK", words: ["HAK", "KAH"] },
+        { letters: "YEN", words: ["YEN"] },
+        { letters: "BUKU", words: ["BUKU", "KUBU"] },
+        { letters: "KATA", words: ["KATA", "AKTA"] },
+        { letters: "LARI", words: ["LARI", "LIAR", "AIR", "RIA"] },
+        { letters: "BACA", words: ["BACA", "ACA"] },
+        { letters: "SAPA", words: ["SAPA", "APA", "PAS", "ASA"] },
+        { letters: "MAJU", words: ["MAJU", "JAMU", "JUA", "MAU"] },
+        { letters: "PAGI", words: ["PAGI", "API"] },
+        { letters: "GUNA", words: ["GUNA", "UANG", "ANU", "GUA"] },
+        { letters: "RASA", words: ["RASA", "ASAR", "ASA", "SAR"] },
+        { letters: "NAMA", words: ["NAMA", "MANA", "AMAN", "ANA"] },
+        { letters: "KOTA", words: ["KOTA", "OTAK", "TAK", "OKA"] },
+        { letters: "BOLA", words: ["BOLA", "LABO", "BAL"] },
+        { letters: "MATA", words: ["MATA", "ATMA", "AMA"] },
+        { letters: "CARI", words: ["CARI", "CAIR", "RIA", "AIR"] },
+        { letters: "LUAS", words: ["LUAS", "LUSA", "USA"] },
+        { letters: "BIRU", words: ["BIRU", "RIBU", "UBI", "IBU"] },
+        { letters: "RUSA", words: ["RUSA", "ARUS", "RUAS", "USA"] },
+        { letters: "SATE", words: ["SATE", "ASET", "TES", "TAS"] },
+        { letters: "TIGA", words: ["TIGA", "GIAT"] },
+        { letters: "LIMA", words: ["LIMA", "MALI", "MAIL", "AMI"] },
+        { letters: "DUKA", words: ["DUKA", "KUDA", "KAU", "ADU"] },
+        { letters: "SUKA", words: ["SUKA", "KAUS", "AKU", "KAU"] },
+        { letters: "PETA", words: ["PETA", "TEPA", "PATI", "API"] },
+        { letters: "GIGI", words: ["GIGI"] },
+        { letters: "KOPI", words: ["KOPI"] },
+        { letters: "MEJA", words: ["MEJA", "JAM"] },
+        { letters: "ALAM", words: ["ALAM", "LAMA", "AMAL", "ALA"] },
+        { letters: "IKAN", words: ["IKAN", "KIAN", "KAIN", "ANI"] },
+        { letters: "OBAT", words: ["OBAT", "BATA", "BOT"] },
+        { letters: "SUSU", words: ["SUSU"] },
+        { letters: "MAKAN", words: ["MAKAN", "MAKNA", "MANA", "ANAK", "AKAN"] },
+        { letters: "MINUM", words: ["MINUM", "MUMI", "IBU"] },
+        { letters: "HUJAN", words: ["HUJAN", "HAJI", "JAUH", "HUN"] },
+        { letters: "PANAS", words: ["PANAS", "SAPAN", "NAAS", "SAPA", "SANA"] },
+        { letters: "SEHAT", words: ["SEHAT", "SEAT", "TAS", "TES", "SET"] },
+        { letters: "MURAH", words: ["MURAH", "RUMAH", "UMRAH", "HARUM", "RUAH"] },
+        { letters: "TIKUS", words: ["TIKUS", "SIKUT", "USIK", "SITU", "ISU"] },
+        { letters: "LAPAR", words: ["LAPAR", "PARA", "APAR", "APA", "ALA"] },
+        { letters: "SUARA", words: ["SUARA", "RUAS", "ARUS", "RASA", "ASA"] },
+        { letters: "KASUR", words: ["KASUR", "RUSAK", "KURA", "ARUS", "RAK"] },
+        { letters: "TANAH", words: ["TANAH", "TAHAN", "HANTU", "TAHU"] },
+        { letters: "BADAN", words: ["BADAN", "BANDA", "NADA", "ABAD", "DAN"] },
+        { letters: "MANIS", words: ["MANIS", "ASIN", "MAIN", "AMIN", "SIM"] },
+        { letters: "HITAM", words: ["HITAM", "MATI", "HATI", "TAHI"] },
+        { letters: "PUTIH", words: ["PUTIH", "UPTI", "TIPU", "ITU", "IUP"] },
+        { letters: "MERAH", words: ["MERAH", "REMAH", "RAME", "AREM"] },
+        { letters: "BARAT", words: ["BARAT", "BATAR", "RATA", "BATA", "ARAB"] },
+        { letters: "TIMUR", words: ["TIMUR", "TRIM", "TRI", "MUR", "RUM"] },
+        { letters: "KUNCI", words: ["KUNCI", "CUK", "UNI", "NIK"] },
+        { letters: "PINTU", words: ["PINTU", "TIPU", "UNIT", "PUN", "ITU"] },
+        { letters: "LAMPU", words: ["LAMPU", "AMPUH", "MALU", "PALU", "LUP"] },
+        { letters: "KURSI", words: ["KURSI", "USIR", "URI", "ISU", "SKI"] },
+        { letters: "MEWAH", words: ["MEWAH", "AWEH"] },
+        { letters: "BIASA", words: ["BIASA", "SABA", "BASA", "BISA", "ASA"] },
+        { letters: "CEPAT", words: ["CEPAT", "PECAT", "TAPE", "CAP"] },
+        { letters: "TEPAT", words: ["TEPAT", "TETAP", "PATET", "PETA"] },
+        { letters: "SALAH", words: ["SALAH", "ASAL", "SAH", "HAL", "LAS"] },
+        { letters: "BENAR", words: ["BENAR", "REBAN", "BENA", "ERA", "BAN"] },
+        { letters: "KAKAK", words: ["KAKAK", "KAK"] },
+        { letters: "NENEK", words: ["NENEK", "KENE"] },
+        { letters: "KANTOR", words: ["KANTOR", "KORAN", "KOTAK", "ROTAK", "OTA", "RAK"] },
+        { letters: "SEKOLA", words: ["SEKOLA", "KELAS", "SALE", "SOAL", "KAOS", "LAS"] },
+        { letters: "BELAJAR", words: ["BELAJAR", "AJAR", "RELA", "AREA", "BAJA", "JALA"] },
+        { letters: "MANTAN", words: ["MANTAN", "TAMAN", "TANAM", "MANA", "NAMA", "MAT"] },
+        { letters: "CAHAYA", words: ["CAHAYA", "AYAH", "ACA"] },
+        { letters: "DENGAR", words: ["DENGAR", "RADEN", "EDAN", "AGEN", "DAN"] },
+        { letters: "TOLONG", words: ["TOLONG", "GOLONG", "TONG", "GOL", "OTO"] },
+        { letters: "HANCUR", words: ["HANCUR", "RACUN", "ACUH", "NUR", "CAH"] },
+        { letters: "BANGUN", words: ["BANGUN", "BUNGA", "GUNA", "UANG", "BAU"] },
+        { letters: "SENANG", words: ["SENANG", "NANAS", "SANG", "GEN", "GAS"] },
+        { letters: "HILANG", words: ["HILANG", "HALI", "ALIH", "ILA", "HAL"] },
+        { letters: "PULANG", words: ["PULANG", "GAUL", "PALUNG", "GULA", "PULA"] },
+        { letters: "DATANG", words: ["DATANG", "TANDA", "NADA", "DANA", "ADA"] },
+        { letters: "TERIMA", words: ["TERIMA", "MATERI", "MITRA", "TEMA", "AIR"] },
+        { letters: "KASIH", words: ["KASIH", "KHAS", "KISAH", "SAH", "HAI"] },
+        { letters: "SAYANG", words: ["SAYANG", "ANGSA", "SANA", "YANG", "ASA"] },
+        { letters: "CANTIK", words: ["CANTIK", "CINTA", "NAIK", "IKAN", "KAIN"] },
+        { letters: "GANTENG", words: ["GANTENG", "TEGANG", "TANG", "GEN", "NET"] },
+        { letters: "PINTER", words: ["PINTER", "PETIR", "TREN", "PERI", "TIP"] },
+        { letters: "SUKSES", words: ["SUKSES", "SESAK", "KUS", "ESA"] }
+    ];
+
+    // --- GAME STATE ---
+    let currentState = {
+        levelIdx: 0,
+        foundWords: [],
+        coins: 100,
+        shuffled: [],
+        inputPath: [] // Array of indices
+    };
+
+    // --- DOM ELEMENTS ---
+    const elLevel = document.getElementById('level-indicator');
+    const elCoins = document.getElementById('coin-count');
+    const elGrid = document.getElementById('words-grid');
+    const elCurrent = document.getElementById('current-word');
+    const elLettersContainer = document.getElementById('letters-container');
+    const elLineCanvas = document.getElementById('line-canvas');
+    const elWheelArea = document.getElementById('wheel-area');
+    const elToast = document.getElementById('toast');
+
+    // --- INITIALIZATION ---
+    function initGame() {
+        const savedLvl = localStorage.getItem('indo_lvl');
+        const savedCoin = localStorage.getItem('indo_coin');
+        
+        if (savedLvl) currentState.levelIdx = parseInt(savedLvl);
+        if (savedCoin) currentState.coins = parseInt(savedCoin);
+
+        // Limit index
+        if (currentState.levelIdx >= LEVELS.length) currentState.levelIdx = 0;
+
+        renderHeader();
+        loadLevel(currentState.levelIdx);
+        
+        // Event Listeners for Touch/Mouse
+        elWheelArea.addEventListener('mousedown', handleStart);
+        elWheelArea.addEventListener('touchstart', handleStart, {passive: false});
+        
+        window.addEventListener('mousemove', handleMove);
+        window.addEventListener('touchmove', handleMove, {passive: false});
+        
+        window.addEventListener('mouseup', handleEnd);
+        window.addEventListener('touchend', handleEnd);
+    }
+
+    function saveProgress() {
+        localStorage.setItem('indo_lvl', currentState.levelIdx);
+        localStorage.setItem('indo_coin', currentState.coins);
+    }
+
+    function renderHeader() {
+        elLevel.innerText = currentState.levelIdx + 1;
+        elCoins.innerText = currentState.coins;
+    }
+
+    // --- LEVEL LOGIC ---
+    function loadLevel(idx) {
+        currentState.levelIdx = idx;
+        currentState.foundWords = [];
+        currentState.inputPath = [];
+        
+        const levelData = LEVELS[idx];
+        currentState.shuffled = levelData.letters.split('').sort(() => 0.5 - Math.random());
+        
+        renderGrid();
+        renderWheel();
+        renderHeader();
+        saveProgress();
+        
+        elCurrent.innerText = "";
+    }
+
+    function renderGrid() {
+        elGrid.innerHTML = '';
+        const words = LEVELS[currentState.levelIdx].words;
+        
+        words.forEach(word => {
+            const row = document.createElement('div');
+            row.className = 'word-row';
+            
+            for (let i = 0; i < word.length; i++) {
+                const box = document.createElement('div');
+                box.className = 'letter-box';
+                box.dataset.letter = word[i];
+                // Check if already found (for state restore if implemented, currently resets per level load)
+                if (currentState.foundWords.includes(word)) {
+                    box.classList.add('found');
+                    box.innerText = word[i];
+                }
+                row.appendChild(box);
+            }
+            elGrid.appendChild(row);
+        });
+    }
+
+    function renderWheel() {
+        elLettersContainer.innerHTML = '';
+        const total = currentState.shuffled.length;
+        const radius = 100; // px
+        const center = 150; // half of wheel area width
+
+        currentState.shuffled.forEach((char, i) => {
+            const angle = (i * 2 * Math.PI) / total - Math.PI / 2;
+            const x = center + Math.cos(angle) * radius;
+            const y = center + Math.sin(angle) * radius;
+
+            const div = document.createElement('div');
+            div.className = 'wheel-letter';
+            div.innerText = char;
+            div.style.left = (x - 30) + 'px'; // -30 for half width
+            div.style.top = (y - 30) + 'px';
+            div.dataset.index = i;
+            div.dataset.x = x;
+            div.dataset.y = y;
+            
+            elLettersContainer.appendChild(div);
+        });
+        
+        drawLines(null); // Clear lines
+    }
+
+    // --- INPUT HANDLING ---
+    let isDragging = false;
+    let pointerPos = {x: 0, y: 0};
+
+    function getPointer(e) {
+        if(e.touches) {
+            return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        }
+        return { x: e.clientX, y: e.clientY };
+    }
+
+    function handleStart(e) {
+        e.preventDefault();
+        isDragging = true;
+        currentState.inputPath = [];
+        pointerPos = getPointer(e);
+        checkCollision(pointerPos.x, pointerPos.y);
+    }
+
+    function handleMove(e) {
+        if (!isDragging) return;
+        e.preventDefault(); // Prevent scroll
+        pointerPos = getPointer(e);
+        checkCollision(pointerPos.x, pointerPos.y);
+        drawLines(pointerPos);
+    }
+
+    function handleEnd(e) {
+        if (!isDragging) return;
+        isDragging = false;
+        checkWord();
+        currentState.inputPath = [];
+        drawLines(null);
+        elCurrent.innerText = "";
+        
+        // Reset styles
+        document.querySelectorAll('.wheel-letter').forEach(el => el.classList.remove('active'));
+    }
+
+    function checkCollision(x, y) {
+        const letters = document.querySelectorAll('.wheel-letter');
+        const wheelRect = elWheelArea.getBoundingClientRect();
+        
+        // Adjust mouse coords relative to wheel container
+        const relX = x - wheelRect.left;
+        const relY = y - wheelRect.top;
+
+        letters.forEach(el => {
+            const idx = parseInt(el.dataset.index);
+            const lx = parseFloat(el.dataset.x);
+            const ly = parseFloat(el.dataset.y);
+            
+            // Distance check (radius 30px + buffer)
+            const dist = Math.sqrt((relX - lx)**2 + (relY - ly)**2);
+            
+            if (dist < 40) {
+                // Add to path if not already last (prevent rapid re-trigger)
+                if (!currentState.inputPath.includes(idx)) {
+                    currentState.inputPath.push(idx);
+                    updateInputVisuals();
+                    playSound('pop');
+                } else if (currentState.inputPath.length >= 2 && 
+                           currentState.inputPath[currentState.inputPath.length - 2] === idx) {
+                    // Backtrack
+                    currentState.inputPath.pop();
+                    updateInputVisuals();
+                }
+            }
+        });
+    }
+
+    function updateInputVisuals() {
+        // Update Letters style
+        document.querySelectorAll('.wheel-letter').forEach(el => el.classList.remove('active'));
+        currentState.inputPath.forEach(idx => {
+            const el = document.querySelector(`.wheel-letter[data-index="${idx}"]`);
+            if (el) el.classList.add('active');
+        });
+
+        // Update Text Preview
+        const word = currentState.inputPath.map(idx => currentState.shuffled[idx]).join('');
+        elCurrent.innerText = word;
+    }
+
+    function drawLines(currentPointer) {
+        let html = '';
+        
+        // Draw connected lines
+        for (let i = 1; i < currentState.inputPath.length; i++) {
+            const prev = document.querySelector(`.wheel-letter[data-index="${currentState.inputPath[i-1]}"]`);
+            const curr = document.querySelector(`.wheel-letter[data-index="${currentState.inputPath[i]}"]`);
+            if (prev && curr) {
+                html += `<line x1="${prev.dataset.x}" y1="${prev.dataset.y}" x2="${curr.dataset.x}" y2="${curr.dataset.y}" stroke="#fbbf24" stroke-width="10" stroke-linecap="round" />`;
+            }
+        }
+
+        // Draw line to finger/mouse
+        if (currentPointer && currentState.inputPath.length > 0) {
+            const lastIdx = currentState.inputPath[currentState.inputPath.length - 1];
+            const last = document.querySelector(`.wheel-letter[data-index="${lastIdx}"]`);
+            const wheelRect = elWheelArea.getBoundingClientRect();
+            
+            const px = currentPointer.x - wheelRect.left;
+            const py = currentPointer.y - wheelRect.top;
+            
+            if (last) {
+                html += `<line x1="${last.dataset.x}" y1="${last.dataset.y}" x2="${px}" y2="${py}" stroke="#fbbf24" stroke-width="10" stroke-linecap="round" stroke-dasharray="10 5" opacity="0.6"/>`;
+            }
+        }
+
+        elLineCanvas.innerHTML = html;
+    }
+
+    function checkWord() {
+        const word = currentState.inputPath.map(idx => currentState.shuffled[idx]).join('');
+        if (!word) return;
+
+        const levelData = LEVELS[currentState.levelIdx];
+        
+        if (levelData.words.includes(word)) {
+            if (!currentState.foundWords.includes(word)) {
+                // Correct & New
+                currentState.foundWords.push(word);
+                revealWord(word);
+                showToast(`Hebat! +5`, 'success');
+                addCoins(5);
+                
+                if (currentState.foundWords.length === levelData.words.length) {
+                    setTimeout(() => {
+                        document.getElementById('modal-complete').classList.add('visible');
+                    }, 500);
+                }
+            } else {
+                showToast('Sudah ditemukan', 'info');
+                shakeScreen();
+            }
+        } else {
+            showToast('Kata salah', 'error');
+            shakeScreen();
+        }
+    }
+
+    function revealWord(word) {
+        const rows = document.querySelectorAll('.word-row');
+        rows.forEach(row => {
+            let rowWord = '';
+            const boxes = row.querySelectorAll('.letter-box');
+            boxes.forEach(box => rowWord += box.dataset.letter);
+            
+            if (rowWord === word) {
+                boxes.forEach((box, i) => {
+                    setTimeout(() => {
+                        box.innerText = word[i];
+                        box.classList.add('found');
+                    }, i * 100);
+                });
+            }
+        });
+    }
+
+    function addCoins(amount) {
+        currentState.coins += amount;
+        saveProgress();
+        renderHeader();
+    }
+
+    function shakeScreen() {
+        const app = document.getElementById('app');
+        app.classList.remove('shake');
+        void app.offsetWidth; // trigger reflow
+        app.classList.add('shake');
+    }
+
+    function showToast(msg, type) {
+        elToast.innerText = msg;
+        elToast.style.color = type === 'error' ? 'red' : (type === 'success' ? 'green' : '#333');
+        elToast.classList.remove('hide');
+        elToast.classList.add('show');
+        
+        setTimeout(() => {
+            elToast.classList.remove('show');
+            elToast.classList.add('hide');
+        }, 1500);
+    }
+
+    function playSound(type) {
+        // Simple Audio visual feedback is already in CSS animations
+        // Can add Audio object here if needed
+    }
+
+    // --- BUTTON ACTIONS ---
+    function shuffleLetters() {
+        currentState.shuffled.sort(() => 0.5 - Math.random());
+        renderWheel();
+        // Animation
+        const btn = document.getElementById('btn-shuffle');
+        btn.style.transform = 'rotate(180deg)';
+        setTimeout(() => btn.style.transform = 'rotate(0deg)', 300);
+    }
+
+    function useHint() {
+        if (currentState.coins < 50) {
+            showToast("Koin tidak cukup!", "error");
+            return;
+        }
+
+        const levelData = LEVELS[currentState.levelIdx];
+        const unsolved = levelData.words.find(w => !currentState.foundWords.includes(w));
+        
+        if (unsolved) {
+            addCoins(-50);
+            showToast(`Kata dimulai "${unsolved[0]}"`, "info");
+        }
+    }
+
+    function nextLevel() {
+        document.getElementById('modal-complete').classList.remove('visible');
+        loadLevel(currentState.levelIdx + 1);
+        addCoins(20);
+    }
+
+    // --- LEVEL LIST MODAL ---
+    function openLevelList() {
+        const grid = document.getElementById('level-grid');
+        grid.innerHTML = '';
+        
+        LEVELS.forEach((_, idx) => {
+            const btn = document.createElement('div');
+            btn.className = 'level-item';
+            btn.innerText = idx + 1;
+            
+            if (idx === currentState.levelIdx) {
+                btn.classList.add('current');
+            } else if (idx < currentState.levelIdx) {
+                btn.classList.add('unlocked');
+            } else {
+                btn.classList.add('locked');
+            }
+            
+            if (idx <= currentState.levelIdx) {
+                btn.onclick = () => {
+                    loadLevel(idx);
+                    closeLevelList();
+                };
+            }
+            grid.appendChild(btn);
+        });
+        
+        document.getElementById('modal-levels').classList.add('visible');
+    }
+
+    function closeLevelList() {
+        document.getElementById('modal-levels').classList.remove('visible');
+    }
+
+    // --- START ---
+    initGame();
+
+</script>
+
+</body>
+</html>
